@@ -13,13 +13,13 @@ class CartController < ActionController::API
     items = params[:cart_items][:items]
     items_expanded = get_items items #items array -> [{id, quan, rem}] return [{id,quan,name, remark, disc_cost}]
     outlet_charges = get_outlet_charges items_expanded #returns [{charge_id, name, amt}] 
-    # bill = get_bill(items_expanded, outlet_charges, tip_amount: params[:tip_amount])
+    bill = get_bill(items_expanded, outlet_charges, tip_amount: params[:tip_amount])
     errors = get_error_body(items_expanded)
     render json: {
       cart: {
         items: items_expanded,
         outlet_service_charges: outlet_charges,
-        # bill: bill,
+        bill: bill,
         errors: errors
       }
     }
@@ -68,13 +68,19 @@ class CartController < ActionController::API
       outlet_charges.each_with_index do |fees, index|
         if outlet_service_charges[index].nil?
           outlet_service_charges << {}
-          charge_hash = Charge.find(fees.charge_id).attributes.except("created_at", "updated_at", "amount").symbolize_keys
-          outlet_service_charges[index][:amount] = 0
+          charge_hash = Charge.find(fees.charge_id).attributes.slice("name").symbolize_keys
           outlet_service_charges[index].merge!(charge_hash)
+          outlet_service_charges[index][:amount] = 0
         end
         outlet_service_charges[index][:amount] = max(fees.amount.to_f, outlet_service_charges[index][:amount])
       end
     end
+    # if you want to include them in outlet charges
+    # ["cgst", "sgst"].each do |gst|
+    #   outlet_service_charges.unshift({})
+    #   gst_hash = Charge.find_by(name: gst).attributes.slice("name").symbolize_keys
+    #   outlet_service_charges[0].merge!(gst_hash)
+    # end
     outlet_service_charges
   end
 
@@ -108,8 +114,30 @@ class CartController < ActionController::API
   def get_bill(items, outlet_charges, tip_amount: 0)
     bill  = Hash.new{|hash,key| hash[key] = 0}
     items.each do |item|
+      unless item[:availability]
+        next
+      end
       
+      bill[:gross_total] += item[:quantity] * item[:discounted_cost]
+
+      charges = Item.find(item[:id]).charges
+      charges.each do |charge|
+        case charge.evaluation_type
+        when '%'
+          tax_amount = (item[:quantity] * item[:discounted_cost]) * (charge.amount/100)
+          bill[:"GST & Tip"] += tax_amount
+        end
+      end
     end
+    outlet_charges << {
+      name: "CGST",
+      amount: bill[:"GST & Tip"]/2
+    }
+    outlet_charges << {
+      name: "SGST",
+      amount: bill[:"GST & Tip"]/2
+    }
+    bill
   end
 
   def get_error_body(items_arr)

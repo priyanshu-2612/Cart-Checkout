@@ -52,6 +52,8 @@ Outlet.destroy_all
 Fee.destroy_all
 Tag.destroy_all
 Brand.destroy_all
+ItemTagJunction.destroy_all
+BrandOutletJunction.destroy_all
 
 
 ActiveRecord::Base.connection.reset_pk_sequence!('items')
@@ -99,7 +101,7 @@ Brand.find_each do |brand|
 end
 
 Item.find_each do |item|
-  item.tag_ids |= Tag.pluck(:id) #set union
+  item.tag_ids |= Tag.pluck(:id).sample(rand(1..3)) #set union
 end
 
 
