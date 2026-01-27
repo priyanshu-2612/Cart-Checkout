@@ -1,0 +1,5 @@
+class ChangeAmountTypeInCharges < ActiveRecord::Migration[8.1]
+  def change
+    change_column :charges, :amount, :decimal, precision: 8, scale: 2
+  end
+end

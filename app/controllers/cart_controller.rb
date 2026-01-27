@@ -6,7 +6,7 @@ class CartController < ActionController::API
   rescue_from StandardError, with: :invalid_params
   
   TABLES = {
-      "Menu" => Menu,
+      "Item" => Item,
       "Fee"=> Fee,
       "Charge"=> Charge,
       "Outlet"=> Outlet

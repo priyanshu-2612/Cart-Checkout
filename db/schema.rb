@@ -10,27 +10,54 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_22_122114) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_27_072753) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
-  create_table "charges", force: :cascade do |t|
+  create_table "brand_outlet_junctions", force: :cascade do |t|
+    t.integer "brand_id"
     t.datetime "created_at", null: false
+    t.integer "outlet_id"
+    t.datetime "updated_at", null: false
+    t.index ["brand_id", "outlet_id"], name: "index_brand_outlet_junctions_on_brand_id_and_outlet_id", unique: true
+  end
+
+  create_table "brands", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.boolean "is_active"
+    t.string "name"
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "charges", force: :cascade do |t|
+    t.decimal "amount", precision: 8, scale: 2
+    t.datetime "created_at", null: false
+    t.string "evaluation_type"
+    t.boolean "is_active"
     t.string "name"
     t.datetime "updated_at", null: false
   end
 
   create_table "fees", force: :cascade do |t|
-    t.string "amount"
+    t.decimal "amount", precision: 8, scale: 2
     t.string "charge_id"
     t.datetime "created_at", null: false
     t.integer "outlet_id"
     t.datetime "updated_at", null: false
   end
 
-  create_table "menus", force: :cascade do |t|
+  create_table "item_tag_junctions", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.integer "item_id"
+    t.integer "tag_id"
+    t.datetime "updated_at", null: false
+    t.index ["item_id", "tag_id"], name: "index_item_tag_junctions_on_item_id_and_tag_id", unique: true
+  end
+
+  create_table "items", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.float "discounted_cost"
+    t.boolean "is_active"
     t.string "name"
     t.float "price"
     t.integer "quantity"
@@ -38,6 +65,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_22_122114) do
   end
 
   create_table "outlets", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.boolean "is_active"
+    t.string "name"
+    t.datetime "updated_at", null: false
+  end
+
+  create_table "tags", force: :cascade do |t|
+    t.integer "charge_id"
     t.datetime "created_at", null: false
     t.string "name"
     t.datetime "updated_at", null: false

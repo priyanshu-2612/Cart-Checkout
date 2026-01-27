@@ -31,26 +31,51 @@
 # end
 # 
 
-charges = ["cgst", "sgst", "packaging_fee", "delivery_fee", "platform_fee"]
+charges = ["cgst", "sgst", "packaging_fee", "delivery_fee", "platform_fee", "high_end_beverage_gst", "processed_item_gst", "common_item_gst", "no_charge"]
+tags = ["high_end_beverage", "processed_item", "common_item", "exempt"]
 
-Menu.destroy_all
+charge_amt = {
+  "cgst": ["2.5", "%"],
+  "sgst": ["2.5", "%"],
+  charges[4] => ["40", "%"],
+  charges[5] => ["12", "%"],
+  charges[6] => ["5", "%"],
+  charges[7] => ["0", "%"],
+}
+charge_amt.default = []
+
+Item.destroy_all
 Charge.destroy_all
 Outlet.destroy_all
 Fee.destroy_all
+Tag.destroy_all
+
 
 ActiveRecord::Base.connection.reset_pk_sequence!('menus')
 ActiveRecord::Base.connection.reset_pk_sequence!('charges')
 ActiveRecord::Base.connection.reset_pk_sequence!('outlets')
 ActiveRecord::Base.connection.reset_pk_sequence!('fees')
+ActiveRecord::Base.connection.reset_pk_sequence!('tags')
 
-100.times do
-  Menu.create(name: Faker::Food.dish, quantity: Faker::Number.number(digits: 2), price: Faker::Number.within(range: 5_000...10_000),
+
+100.times do |i|
+
+  Item.create(name: Faker::Food.dish, quantity: Faker::Number.number(digits: 2), price: Faker::Number.within(range: 5_000...10_000),
                   discounted_cost: Faker::Number.within(range: 1...5_000))
-  Outlet.create(name: Faker::Restaurant.name)
+  Outlet.create(name: Faker::Address.street_address)
+  Brand.create(name: Faker::Restaurant.name)
 end
 
 charges.each do |charge_name|
-  Charge.create(name: charge_name)
+  Charge.create(name: charge_name, amount: charge_amt[charge_name][0], evaluation_type: charge_amt[charge_name][1])
+end
+
+tags.each do |tag_name|
+  if tag_name != "exempt"
+    Tag.create(name: tag_name, charge: Charge.find_by(name: tag_name+"_gst"))
+  else
+    Tag.create(name:tag_name, charge: Charge.find_by(name: "no_charge"))
+  end
 end
 
 #Not reliable
@@ -62,10 +87,21 @@ end
 
 Outlet.find_each do |outlet|
   Charge.find_each do |charge|
+    if charge_amt.keys.include? charge.name
+      next
+    end
     Fee.create!(
       outlet: outlet,
       charge: charge,
-      amount: (["cgst", "sgst"].include?(charge[:name]) ? "2.5%" : Faker::Number.between(from: 10, to: 100))
+      amount: (Faker::Number.between(from: 10, to: 100))
     )
   end
+end
+
+Outlet.find_each do |outlet|
+  outlet.brand_ids |= Brand.pluck(:id).sample(rand(1..3)) ##automatically creates new rows
+end
+
+Item.find_each do |item|
+  item.tag_ids |= Tag.pluck(:id) #set union
 end
