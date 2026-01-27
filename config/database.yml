@@ -1,0 +1,19 @@
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  pool: <%= ENV.fetch("RAILS_MAX_THREADS", 5) %>
+  username: rtos
+  password: rtos
+  host: localhost
+
+development:
+  <<: *default
+  database: cart_checkout_dev
+
+test:
+  <<: *default
+  database: cart_checkout_test
+
+production:
+  <<: *default
+  database: cart_checkout_production
