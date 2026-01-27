@@ -51,11 +51,12 @@ Fee.destroy_all
 Tag.destroy_all
 
 
-ActiveRecord::Base.connection.reset_pk_sequence!('menus')
+ActiveRecord::Base.connection.reset_pk_sequence!('items')
 ActiveRecord::Base.connection.reset_pk_sequence!('charges')
 ActiveRecord::Base.connection.reset_pk_sequence!('outlets')
 ActiveRecord::Base.connection.reset_pk_sequence!('fees')
 ActiveRecord::Base.connection.reset_pk_sequence!('tags')
+ActiveRecord::Base.connection.reset_pk_sequence!('brands')
 
 
 100.times do |i|
@@ -90,11 +91,16 @@ Outlet.find_each do |outlet|
     if charge_amt.keys.include? charge.name
       next
     end
-    Fee.create!(
-      outlet: outlet,
-      charge: charge,
-      amount: (Faker::Number.between(from: 10, to: 100))
-    )
+    outlet.brands.each do |brand|
+      fee = Fee.find_or_create_by(
+        outlet: outlet,
+        brand: brand,
+      )
+      fee.update(
+        charge: charge,
+        amount: (Faker::Number.between(from: 10, to: 100))
+      )
+    end
   end
 end
 

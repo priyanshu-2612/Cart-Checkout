@@ -4,13 +4,6 @@ class CartController < ActionController::API
   #tip_amount
   #
   rescue_from StandardError, with: :invalid_params
-  
-  TABLES = {
-      "Item" => Item,
-      "Fee"=> Fee,
-      "Charge"=> Charge,
-      "Outlet"=> Outlet
-  }
 
   def checkout
     # debugger
@@ -35,7 +28,7 @@ class CartController < ActionController::API
   def get_items(items_arr)
     items = []
     items_arr.each do |h|
-      menu = get_data(table_name: "Menu", id: h[:id])
+      menu = get_data(table: Item, id: h[:id])
       menu.merge!("remark" => h[:remark])
       menu[:availability] = (menu[:quantity] >= h[:quantity] ? true : false)
       menu[:quantity] = h[:quantity]
@@ -44,14 +37,13 @@ class CartController < ActionController::API
     items
   end
 
-  def get_data(table_name: ,id: )
-     table = TABLES[table_name]
-     data = REDIS.get(table_name + ":id" + id.to_s)
+  def get_data(table: ,id: )
+     data = REDIS.get(table.name + ":id" + id.to_s)
 
       if data.nil?
         #DB hit
         data = table.find(id).attributes.except("created_at", "updated_at").symbolize_keys
-        key = table_name + ":id" + id.to_s
+        key = table.name + ":id" + id.to_s
         REDIS.set(key, data.to_json)
         REDIS.expire(key, 10*60*60)#10 minutes
       else
