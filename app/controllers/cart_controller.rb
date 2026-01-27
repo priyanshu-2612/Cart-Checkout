@@ -13,13 +13,13 @@ class CartController < ActionController::API
     items = params[:cart_items][:items]
     items_expanded = get_items items #items array -> [{id, quan, rem}] return [{id,quan,name, remark, disc_cost}]
     outlet_charges = get_outlet_charges items_expanded #returns [{charge_id, name, amt}] 
-    bill = get_bill(items_expanded, outlet_charges, tip_amount: params[:tip_amount])
+    # bill = get_bill(items_expanded, outlet_charges, tip_amount: params[:tip_amount])
     errors = get_error_body(items_expanded)
     render json: {
       cart: {
         items: items_expanded,
         outlet_service_charges: outlet_charges,
-        bill: bill,
+        # bill: bill,
         errors: errors
       }
     }
@@ -61,11 +61,14 @@ class CartController < ActionController::API
       end
       outlet_id = get_outlet_id(h[:id])
       # outlet_charges = REDIS.hgetall(get_redis_resc_name(str: "Outlet", id: outlet_id))
-      outlet_charges = Fee.where(outlet_id: outlet_id)
+      outlet_charges = Fee.where(brand_id: h[:brand_id], outlet_id: outlet_id)#raises error instead of nil due to bang!
+
+      # outlet_charges = Fee.where(outlet_id: outlet_id)
+      
       outlet_charges.each_with_index do |fees, index|
         if outlet_service_charges[index].nil?
           outlet_service_charges << {}
-          charge_hash = Charge.find(fees.charge_id).attributes.except("created_at", "updated_at").symbolize_keys
+          charge_hash = Charge.find(fees.charge_id).attributes.except("created_at", "updated_at", "amount").symbolize_keys
           outlet_service_charges[index][:amount] = 0
           outlet_service_charges[index].merge!(charge_hash)
         end
@@ -75,11 +78,12 @@ class CartController < ActionController::API
     outlet_service_charges
   end
 
+=begin
   def get_bill(items, outlet_charges, tip_amount: 0)
     bill = Hash.new{|hash, key| hash[key] = 0}
     items.each do |item|
       # @bill[:items_total_price] += Menu.find(item[:id]).discounted_cost
-      bill[:items_total_price] += get_data(table_name: "Menu", id: item[:id])[:discounted_cost].to_f if item[:availability]
+      bill[:items_total_price] += get_data(Item, id: item[:id])[:discounted_cost].to_f if item[:availability]
     end
 
     outlet_charges.each do |charge|
@@ -92,11 +96,20 @@ class CartController < ActionController::API
           bill[:outlet_charges] += charge[:amount]
       end
     end
+
     bill[:"GST & Tip"] *= bill[:items_total_price]
     bill[:"GST & Tip"] /= 100
     bill[:"GST & Tip"] += tip_amount.to_f
     #logic to apply discount
     bill
+  end
+=end
+
+  def get_bill(items, outlet_charges, tip_amount: 0)
+    bill  = Hash.new{|hash,key| hash[key] = 0}
+    items.each do |item|
+      
+    end
   end
 
   def get_error_body(items_arr)
@@ -138,8 +151,10 @@ class CartController < ActionController::API
     }, status: :unprocessable_entity
   end
 
-  def get_outlet_id(order_id)
-    order_id #for now
+  def get_outlet_id(item_id)
+    # order_id #for now
+    brand = Item.find(item_id).brand
+    brand.outlets.sample[:id]
   end
 
   def get_redis_resc_name(str:, id:)

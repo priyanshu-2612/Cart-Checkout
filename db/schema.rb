@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_01_27_083727) do
+ActiveRecord::Schema[8.1].define(version: 2026_01_27_090418) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -45,7 +45,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_27_083727) do
     t.datetime "created_at", null: false
     t.integer "outlet_id"
     t.datetime "updated_at", null: false
-    t.index ["brand_id", "outlet_id"], name: "index_fees_on_brand_id_and_outlet_id", unique: true
+    t.index ["brand_id", "outlet_id", "charge_id"], name: "index_fees_on_brand_id_and_outlet_id_and_charge_id", unique: true
   end
 
   create_table "item_tag_junctions", force: :cascade do |t|
@@ -57,6 +57,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_01_27_083727) do
   end
 
   create_table "items", force: :cascade do |t|
+    t.integer "brand_id"
     t.datetime "created_at", null: false
     t.float "discounted_cost"
     t.boolean "is_active"

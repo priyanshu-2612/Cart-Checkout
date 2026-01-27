@@ -35,20 +35,23 @@ charges = ["cgst", "sgst", "packaging_fee", "delivery_fee", "platform_fee", "hig
 tags = ["high_end_beverage", "processed_item", "common_item", "exempt"]
 
 charge_amt = {
-  "cgst": ["2.5", "%"],
-  "sgst": ["2.5", "%"],
-  charges[4] => ["40", "%"],
-  charges[5] => ["12", "%"],
-  charges[6] => ["5", "%"],
-  charges[7] => ["0", "%"],
+  "cgst" => ["2.5", "%"],
+  "sgst" => ["2.5", "%"],
+  charges[5] => ["18", "%"],
+  charges[6] => ["12", "%"],
+  charges[7] => ["5", "%"],
+  charges[8] => ["0", "%"],
 }
 charge_amt.default = []
+
+REDIS.flushdb
 
 Item.destroy_all
 Charge.destroy_all
 Outlet.destroy_all
 Fee.destroy_all
 Tag.destroy_all
+Brand.destroy_all
 
 
 ActiveRecord::Base.connection.reset_pk_sequence!('items')
@@ -59,12 +62,12 @@ ActiveRecord::Base.connection.reset_pk_sequence!('tags')
 ActiveRecord::Base.connection.reset_pk_sequence!('brands')
 
 
-100.times do |i|
+10.times do |i|
 
+  brand = Brand.create(name: Faker::Restaurant.name)
   Item.create(name: Faker::Food.dish, quantity: Faker::Number.number(digits: 2), price: Faker::Number.within(range: 5_000...10_000),
-                  discounted_cost: Faker::Number.within(range: 1...5_000))
+                  discounted_cost: Faker::Number.within(range: 1...5_000), brand: brand)
   Outlet.create(name: Faker::Address.street_address)
-  Brand.create(name: Faker::Restaurant.name)
 end
 
 charges.each do |charge_name|
@@ -86,28 +89,34 @@ end
 #   end
 # end
 
-Outlet.find_each do |outlet|
-  Charge.find_each do |charge|
-    if charge_amt.keys.include? charge.name
-      next
-    end
-    outlet.brands.each do |brand|
-      fee = Fee.find_or_create_by(
-        outlet: outlet,
-        brand: brand,
-      )
-      fee.update(
-        charge: charge,
-        amount: (Faker::Number.between(from: 10, to: 100))
-      )
-    end
-  end
-end
 
-Outlet.find_each do |outlet|
-  outlet.brand_ids |= Brand.pluck(:id).sample(rand(1..3)) ##automatically creates new rows
+# Outlet.find_each do |outlet|
+#   outlet.brand_ids |= Brand.pluck(:id).sample(rand(1..3)) ##automatically creates new rows
+# end
+
+Brand.find_each do |brand|
+  brand.outlet_ids |= Outlet.pluck(:id).sample(rand(1..3)) #just so each brand has an outlet
 end
 
 Item.find_each do |item|
   item.tag_ids |= Tag.pluck(:id) #set union
+end
+
+
+Outlet.find_each do |outlet|
+  outlet.brands.each do |brand|
+    Charge.find_each do |charge|
+      if charge_amt.keys.include? charge.name
+        next
+      end
+      fee = Fee.find_or_create_by(
+        outlet: outlet,
+        brand: brand,
+        charge: charge
+      )
+      fee.update!(
+        amount: (Faker::Number.between(from: 10, to: 100))
+      )
+    end
+  end
 end
